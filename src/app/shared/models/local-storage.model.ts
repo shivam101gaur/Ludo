@@ -6,7 +6,7 @@ export interface LocalStorageGameState {
 }
 export interface LocalStorageSettings {
   isMuted: boolean;
-  theme: 'dark'|'light';
+  theme: 'dark' | 'light';
 }
 export interface LocalStorageStatistic {
   topPlayer: Player;
@@ -17,10 +17,10 @@ export interface LocalStorageStatistic {
 type StorageTypeMap = {
   [STORAGE_KEYS.GAME_STATE]: LocalStorageGameState;
   [STORAGE_KEYS.SETTINGS]: LocalStorageSettings;
-  [STORAGE_KEYS.STATISTICS]:LocalStorageStatistic
+  [STORAGE_KEYS.STATISTICS]: LocalStorageStatistic
 };
 
-// 3. THE ENFORCER: This iterates over the official StorageKey union 
+// 3. THE ENFORCER: This iterates over the official StorageKey union
 // and maps it strictly to the RawSchema.
 export type StorageSchema = {
   [K in StorageKey]: StorageTypeMap[K];
