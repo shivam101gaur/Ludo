@@ -16,7 +16,12 @@ export class GameEngineService {
   public activePlayer_: Signal<Player> = computed(() => this.players_()[this.activePlayerIndex_()]);
   private extraTurn: number = 0;
 
-  public showDiceLayer_ = computed(() => (!this.dice.rolledValue_()));
+  /**
+   * This signal is used to determine whether the dice should be displayed on the board or not.
+   * It returns true when the dice has not been rolled yet (rolledValue_ is null), indicating that the dice should be shown.
+   * It returns false when the dice has been rolled (rolledValue_ is not null), indicating that the dice should be hidden.
+   */
+  public isDiceRollPending_: Signal<boolean> = computed(() => (!this.dice.rolledValue_()));
 
   public dice = DEFAULT_DICE_STATE;
 

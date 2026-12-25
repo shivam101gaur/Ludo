@@ -50,7 +50,7 @@ export function initializeTokens(baseTokens: readonly BaseToken[], // Pass the s
       posY_: computed(() => getTokenGridCoordinates(pathPosition_(), baseToken.playerIndex, baseToken.houseIndex)?.y),
 
       visualPathIndex_: computed(() => getTokenVisualPathIndex(pathPosition_(), baseToken.playerIndex)),
-      
+
       isMoveable_: computed(() => isTokenMovable(baseToken.playerIndex, pathPosition_(), dice, currentPlayer_()))
     };
     const playerTokens = playerTokensMap.get(token.playerIndex) ?? [];
