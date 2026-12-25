@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { GameComponent } from '../../../game/components/game/game';
+import { GameComponent } from '../../../game/game/game';
 
 @Component({
   selector: 'app-home',
