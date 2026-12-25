@@ -1,15 +1,15 @@
 /* The Master Container */
 .ludo-wrapper {
   position: relative;
-  
+
   /* Use 98vmin to leave a tiny, clean 1% gap around the edges of the screen */
   width: 98vmin;
   height: 98vmin;
-  
+
   /* Keep this to ensure it never exceeds a tablet/desktop size */
   max-width: 600px;
   max-height: 600px;
-  
+
   background-color: #ffffff;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
@@ -27,7 +27,7 @@
 
 .board-cell {
   /* Faint border to visualize the 225 cells during development */
-  border: 1px solid rgba(0, 0, 0, 0.08); 
+  border: 1px solid rgba(0, 0, 0, 0.08);
   box-sizing: border-box;
   &.red { background-color: #ffeaea; }
   &.green { background-color: #eaffe4; }
@@ -35,7 +35,7 @@
   &.yellow { background-color: #fffae0; }
 
   /* Example of how you will style specific cells later: */
-  /* 
+  /*
   &.safe-zone { background-color: #e0e0e0; }
   &.red-path { background-color: #ffcccc; }
   */
@@ -43,7 +43,7 @@
     position: relative;
     background-color: transparent; /* Dark center to distinguish it */
     border: 2px solid #222;
-    
+
     /* Example: Optional styling to prep for the goal graphics */
     display: flex;
     justify-content: center;
@@ -61,34 +61,33 @@
     //   &.red {
     //    top: 0;
     //    left: 0;
- 
+
     //    background: #ff5252;
- 
+
     //  clip-path: polygon(50% 50%, 100% 0, 100% 35%, 100% 70%, 100% 100%, 50% 50%, 0 100%, 0% 70%, 0% 35%, 0 0);
- 
- 
+
+
     //    transform-origin: top left;
- 
+
     //    &.open {
     //      transform:
     //          rotate(-45deg)
     //          translate(0%, 0%);
     //    }
     //   }
-    // }   
+    // }
   }
   // &.goal-center { background-color: #fffae0; }
   &.base-cell {
     position: relative;
     border: 2px solid #333; /* Thicker border for the bases */
-    
+
     &.red { background-color: #ffeaea; }
     &.green { background-color: #eaffe4; }
     &.blue { background-color: #eaf3ff; }
     &.yellow { background-color: #fffae0; }
   }
 }
-
 /* --- LAYER 2: THE FLOATING TOKENS --- */
 .token-layer {
   position: absolute;
@@ -96,30 +95,41 @@
   left: 0;
   width: 100%;
   height: 100%;
-  
-  /* ADD THESE 3 LINES: Make it an identical 15x15 grid! */
+
   display: grid;
   grid-template-columns: repeat(15, 1fr);
   grid-template-rows: repeat(15, 1fr);
-  
-  /* Prevents this invisible layer from blocking clicks on the board below */
-  pointer-events: none; 
+
+  pointer-events: none;
 }
 
-/* Token styles from earlier, ready for when you map the data */
 .token {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(100% / 15);
-  height: calc(100% / 15);
-  
-  transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
-  transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  will-change: transform;
-  
+  /* Let the CSS Grid cell dictate the size */
+  width: 80%;
+  height: 80%;
+  margin: auto; /* Centers the circular token nicely in the square grid cell */
+  border-radius: 50%;
+
   /* Re-enable clicks for just the tokens */
-  pointer-events: auto; 
+  pointer-events: auto;
+
+  /* The Teleport Pop Animation Prep */
+  /* Notice we DO NOT transition grid-column or grid-row.
+     This ensures coordinate changes are instant snaps (teleports),
+     while the transform handles the scale-in/scale-out pop effect */
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Add this utility class for your Angular effect() to toggle */
+.is-teleporting {
+  animation: popTeleport 0.4s ease-in-out;
+}
+
+@keyframes popTeleport {
+  0% { transform: scale(1); opacity: 1; }
+  49% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 .dice-layer {
@@ -128,13 +138,13 @@
   left: 0;
   width: 100%;
   height: 100%;
-  
+
   /* ADD THESE 3 LINES: Make it an identical 15x15 grid! */
   display: flex;
   justify-content: center;
   align-items: center;
-  
-  
+
+
   /* Prevents this invisible layer from blocking clicks on the board below */
-  // pointer-events: none; 
+  // pointer-events: none;
 }

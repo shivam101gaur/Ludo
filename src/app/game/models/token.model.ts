@@ -1,6 +1,5 @@
 import { WritableSignal, Signal } from '@angular/core';
 import { PlayerIndex } from './player.model';
-import { getTokenGridCoordinates } from '../utils/grid-path-mapper.util';
 
 
 // The raw data shape
@@ -8,6 +7,7 @@ export interface BaseToken {
   readonly id: string;
   readonly color: PlayerColor;
   readonly playerIndex: PlayerIndex;
+  readonly houseIndex: number;
 }
 
 // The fully reactive shape (Base + Signals)
@@ -20,6 +20,8 @@ export interface Token extends BaseToken {
   readonly isTokenInBase_: Signal<boolean>;
   readonly posX_: Signal<number>;
   readonly posY_: Signal<number>;
+
+  readonly isMoveable_: Signal<boolean>;
 }
 
 export type PathPosition = -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10

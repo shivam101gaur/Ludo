@@ -1,5 +1,9 @@
 <!-- src/app/game/components/token/token.component.html -->
-<div class="token-circle" [style.background-color]="token_().color">
-  {{ token_()?.pathPosition_() }}
-  {{ token_()?.posX_() }} , {{ token_()?.posY_() }}
+<div (click)="engine.executeTokenMove(token_())"
+     [class.non-touchable]="!token_().isMoveable_()"
+     [class.pulse-glow]="token_().isMoveable_()"
+     class="token-circle"
+     [style.background-color]="token_().color">
+  <!-- {{ token_()?.pathPosition_() }}
+  {{ token_()?.posX_() }} , {{ token_()?.posY_() }} -->
 </div>

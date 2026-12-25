@@ -1,24 +1,12 @@
-<div clas="home-container">
-  <div class="token-test-controller">
-    <app-token-test-controller [color]="color_()"></app-token-test-controller>
-        <!-- <app-dice-roll></app-dice-roll>
-        <app-dice-x></app-dice-x> -->
+<!-- token-home.component.html -->
+<div class="base-container {{ color_() }}">
+  <div class="white-yard">
+    <div class="pocket"></div>
+    <div class="pocket"></div>
+    <div class="pocket"></div>
+    <div class="pocket"></div>
   </div>
-  <div class="user-name">
-    
-
-
-
-
-  </div>
-  <div class="token-container">
-
-    @for(token of homeTokensInBase_();track token;) {
-    <div class="token">
-      <app-token [token]="token"></app-token>
-    </div>
-
-    }
-
-  </div>
+</div>
+<div>
+  <app-token-test-controller [color]="color_()" ></app-token-test-controller>
 </div>

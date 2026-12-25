@@ -1,9 +1,38 @@
-:host {
-  display: block;
-  .home-container {
-    display: grid;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-  }
+/* token-home.component.scss */
+.base-container {
+  width: 100%;
+  height: 100%;
+  padding: 15%; /* Creates the outer colored border */
+  box-sizing: border-box;
+}
+
+/* Backgrounds based on input color */
+.base-container.red { background-color: #ff4d4d; }
+.base-container.green { background-color: #2eb82e; }
+.base-container.yellow { background-color: #ffcc00; }
+.base-container.blue { background-color: #3385ff; }
+
+/* The white box inside the base */
+.white-yard {
+  background-color: white;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  
+  /* A simple internal 2x2 grid for the 4 empty pockets */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  padding: 15%;
+  gap: 15%;
+  box-sizing: border-box;
+}
+
+/* The resting circles */
+.pocket {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: #eaeaea; /* Light grey so you can see where tokens will land */
+  border: 1px solid #ccc;
 }

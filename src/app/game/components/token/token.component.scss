@@ -27,3 +27,15 @@
   
   /* We will dynamically bind the background color in the HTML */
 }
+
+.non-touchable {
+pointer-events: none !important;
+}
+
+/* Add a clear visual cue for the user's tactical choice */
+.pulse-glow {
+  cursor: pointer;
+  box-shadow: 0 0 15px 5px rgba(255, 215, 0, 0.8);
+  animation: pulse 1.5s infinite;
+  z-index: 10; /* Bring movable tokens to the front */
+}

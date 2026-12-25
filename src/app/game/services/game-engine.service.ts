@@ -1,26 +1,46 @@
-import { computed, DestroyRef, effect, inject, Service, Signal, signal } from '@angular/core';
-import { User } from '../../shared/models/user.model';
-import { DiceState, DiceValue } from '../models/dice.model';
+import { computed, DestroyRef, inject, Service, Signal, signal } from '@angular/core';
+import { Dice, DiceValue } from '../models/dice.model';
 import { DEFAULT_PLAYERS } from '../constants/players.constants';
-import { Token } from '../models/token.model';
-import { INITIAL_TOKENS } from '../constants/tokens.constants';
+import { PathPosition, Token } from '../models/token.model';
+import { DEFAULT_TOKENS, initializeTokens } from '../constants/tokens.constants';
 import { Player, PlayerIndex } from '../models/player.model';
 import { DEFAULT_DICE_STATE } from '../constants/dice.constants';
+import { getNextPlayerIndex } from '../utils/player-turn.util';
+import { getNextPathPosition } from '../utils/token.util';
 
 @Service()
 export class GameEngineService {
   readonly players_ = signal<readonly Player[]>(DEFAULT_PLAYERS);
   public activePlayerIndex_ = signal<PlayerIndex>(0);
+  public activePlayerTokens_ = computed(() => this.playerTokensMap.get(this.activePlayerIndex_()) ?? []);
   public activePlayer_: Signal<Player> = computed(() => this.players_()[this.activePlayerIndex_()]);
   private extraTurn: number = 0;
 
-  public showDiceLayer_ = signal<boolean>(false);
+  public showDiceLayer_ = computed(() => (!this.dice.rolledValue_()));
 
-  public diceState_ = signal<DiceState>(DEFAULT_DICE_STATE);
+  public dice = DEFAULT_DICE_STATE;
 
-  public readonly tokens: readonly Token[] = INITIAL_TOKENS;
-  // B. Spatial Index now holds direct memory references to the Tokens!
-  private readonly _mainTrackOccupancyMap = signal<Record<number, Token[]>>({});
+  public readonly playerTokensMap = new Map<PlayerIndex, Token[]>();
+
+
+  public readonly tokens: readonly Token[] = initializeTokens(DEFAULT_TOKENS, this.dice, this.activePlayer_, this.playerTokensMap);
+  /**
+   * stores snapshot of active players tokens when turn starts
+   */
+  private turnSnapshot = new Map<string, PathPosition>();
+
+  public sharedTokensPathMap_ = computed(() => {
+    const map = new Map<number, Token[]>();
+    for (const token of this.tokens) {
+      const index = token.visualPathIndex_();
+      if (index === -1) continue; // Ignore tokens sitting in home base
+
+      const tokensAtThisTile = map.get(index) ?? [];
+      tokensAtThisTile.push(token);
+      map.set(index, tokensAtThisTile);
+    }
+    return map;
+  });
 
   constructor() {
     this.loadGameStateFromLocalStorage();
@@ -28,64 +48,148 @@ export class GameEngineService {
       this.OnDestroy();
     });
 
-    effect(() => {
-      const activePlayerIndex = this.activePlayerIndex_();
-      this.diceState_.set(DEFAULT_DICE_STATE);
-    });
   }
 
-  public moveToken(tokenId: string, newPathPosition: number): void {
+  public executeTokenMove(token: Token): void {
+    if (token?.isMoveable_()) {
+      const rollValue = this.dice.rolledValue_();
+      if (!rollValue) return;
 
+      // ... execute the move and calculate next position
+      const nextPos = getNextPathPosition(token.pathPosition_(), rollValue);
+      this.moveToken(token, nextPos);
+    }
   }
 
-  public rollDice(): void {
-    const {
-      diceRollHistory,
-      rolledValue,
-      consecutiveSixesCount
-    } = this.diceState_();
-    const rolledDiceValue: DiceValue = Math.floor(Math.random() * 6) + 1 as DiceValue;
-    const activePlayerIndex = this.activePlayerIndex_();
-    // TODO write game logic and rules
-    this.switchToNextPlayer();
+  public moveToken(token: Token, pathPostion: PathPosition): void {
+    // TODO implement transition/animation /delay moving of token
+    if (pathPostion >= -1 && pathPostion <= 56) {
+      // THE LOCK: Instantly consume the roll.
+      // Because rolledValue_ is now null, every other token's isMoveable_() signal
+      // instantly becomes FALSE on the very next microtask.
+      // The second finger's tap is perfectly ignored.
+      this.dice.consumeCurrentRoll();
+      token.pathPosition_.set(pathPostion);
+      this.resolveBoard(token);
+    }
   }
 
-  public updatePlayer(playerIndex: number, updatedPlayer: Partial<Player>): void {
-    this.players_.update(oldPlayers => {
+  public handleDiceRoll(rolledDiceValue: DiceValue): void {
 
-      if (![0, 1, 2, 3].includes(playerIndex)) {
-        console.warn(`Attempted to update invalid playerIndex: ${playerIndex}`);
-        return oldPlayers; // Exit immediately, saving performance
+
+    this.dice.roll(rolledDiceValue);
+    // Scenario 1: The Penalty (3 Consecutive 6s)
+    if (this.dice.consecutiveSixesCount_() === 3) {
+      this.punishThreeSixes();
+      this.passTurnToNextPlayer();
+      return;
+    }
+    if (rolledDiceValue === 6) {
+      this.rewardExtraTurn();
+    }
+
+    const movabaleTokens = this.activePlayerTokens_().filter(ut => ut.isMoveable_()) ?? [];
+
+    // Scenario 2: all tokens locked (Zero Valid Moves)
+    if (movabaleTokens?.length === 0) {
+      this.passTurnToNextPlayer();
+      this.passTurnToNextPlayer();
+      this.dice.consumeCurrentRoll();
+      return;
+    }
+    // Scenario 3: Single token movement allowed and other three are locked
+    // (Exactly One Valid Move)
+    //Engine automatically move it for them to speed up gameplay.
+    if (movabaleTokens?.length === 1) {
+      const tokenToAutoMove = movabaleTokens[0];
+      this.moveToken(tokenToAutoMove, getNextPathPosition(tokenToAutoMove.pathPosition_(), this.dice.rolledValue_()))
+    }
+
+
+    //Scenario 4: Multiple Valid Moves allowed and user choice is requried
+    if (movabaleTokens?.length > 1) {
+
+    }
+  }
+
+  private rewardExtraTurn(): void {
+    this.extraTurn = this.extraTurn + 1;
+  }
+
+  private punishThreeSixes(): void {
+    //TODO undo all movements of current user for past two sixes
+    this.activePlayerTokens_().forEach(token => {
+      const pathPostion = this.turnSnapshot.get(token.id);
+      if (pathPostion) {
+        this.moveToken(token, pathPostion)
       }
+    })
+    this.passTurnToNextPlayer();
+  }
 
-      const players = [...oldPlayers];
-      const oldPlayerToUpdate = players[playerIndex];
-      if (!oldPlayerToUpdate) {
-        console.error(`Player at index ${playerIndex} does not exist.`);
-        return oldPlayers; // Return the old players array if the player doesn't exist
+  private resolveBoard(movedToken: Token): void {
+    // 1. COLLISION CHECK: Did we land on an opponent?
+    const targetIndex = movedToken.visualPathIndex_();
+
+    // Only check captures on the main track (0-51) and skip safe zones
+    if (targetIndex !== -1 && targetIndex <= 51 && !movedToken.isSafe_()) {
+
+      // Find any opponent tokens on this exact tile
+      const capturedOpponents = this.tokens.filter(t =>
+        t.visualPathIndex_() === targetIndex &&
+        t.playerIndex !== movedToken.playerIndex
+      );
+
+      if (capturedOpponents.length > 0) {
+        // Send opponents back to base by setting their signal directly
+        capturedOpponents.forEach(opponent => opponent.pathPosition_.set(-1));
+
+        this.rewardExtraTurn();
       }
-      const {
-        id: playerId, // avoid player id to update
-        playerIndex: oldPlayerIndex, // avoid player index to update
-        ...safePlayerUpdates
-      } = updatedPlayer; // Destructure to ensure we don't accidentally overwrite properties
-      players[playerIndex] = { ...oldPlayerToUpdate, ...safePlayerUpdates };
-      return players;
-    });
+    }
+
+    // 2. GOAL CHECK: Did the token reach the center pocket?
+    if (movedToken.isInGoal_()) {
+      this.rewardExtraTurn();
+
+      // Optional: Check win condition here
+      // const hasWon = this.activePlayerTokens_().every(t => t.isInGoal_());
+      // if (hasWon) this.handlePlayerWin();
+    }
+
+    // 3. TURN RESOLUTION
+    // Your handleDiceRoll method increments extraTurn on a 6.
+    // Captures and goals also increment it.
+    if (this.extraTurn > 0) {
+      this.extraTurn--; // Consume the extra turn credit
+
+      // DO NOT pass the turn. The dice is already unlocked and
+      // waiting for the same player to roll again.
+    } else {
+      // No extra turns earned. Turn is completely over.
+      this.passTurnToNextPlayer();
+    }
   }
 
-  private getNextPathPosition(currentPathPosition: number, rolledDiceValue: DiceValue): number {
-    return currentPathPosition + rolledDiceValue;
-  }
+  private passTurnToNextPlayer(): void {
+    // 1. Fire the event to reset the dice
+    this.dice.resetTurn();
 
-  private switchToNextPlayer(): void {
+    // FAILSAFE: Ensure the next player doesn't inherit stray extra turns
+    this.extraTurn = 0;
+
     const currentIndex = this.activePlayerIndex_();
-    const nextIndex = this.getNextPlayerIndex(currentIndex);
+    const nextIndex = getNextPlayerIndex(currentIndex, this.players_().length);
     this.activePlayerIndex_.set(nextIndex);
+    this.captureTurnSnapshots(this.activePlayerTokens_());
+
   }
 
-  private getNextPlayerIndex(currentIndex: PlayerIndex): PlayerIndex {
-    return (currentIndex + 1) % this.players_().length as PlayerIndex;
+  private captureTurnSnapshots(activePlayerTokens: Token[]): void {
+    this.turnSnapshot.clear();
+    for (const token of activePlayerTokens) {
+      this.turnSnapshot.set(token.id, token.pathPosition_())
+    }
   }
 
   private OnDestroy(): void {
@@ -115,4 +219,28 @@ export class GameEngineService {
     return;
     //save to localStorage utils
   }
+
+  // public updatePlayer(playerIndex: number, updatedPlayer: Partial<Player>): void {
+  //   this.players_.update(oldPlayers => {
+
+  //     if (![0, 1, 2, 3].includes(playerIndex)) {
+  //       console.warn(`Attempted to update invalid playerIndex: ${playerIndex}`);
+  //       return oldPlayers; // Exit immediately, saving performance
+  //     }
+
+  //     const players = [...oldPlayers];
+  //     const oldPlayerToUpdate = players[playerIndex];
+  //     if (!oldPlayerToUpdate) {
+  //       console.error(`Player at index ${playerIndex} does not exist.`);
+  //       return oldPlayers; // Return the old players array if the player doesn't exist
+  //     }
+  //     const {
+  //       id: playerId, // avoid player id to update
+  //       playerIndex: oldPlayerIndex, // avoid player index to update
+  //       ...safePlayerUpdates
+  //     } = updatedPlayer; // Destructure to ensure we don't accidentally overwrite properties
+  //     players[playerIndex] = { ...oldPlayerToUpdate, ...safePlayerUpdates };
+  //     return players;
+  //   });
+  // }
 }

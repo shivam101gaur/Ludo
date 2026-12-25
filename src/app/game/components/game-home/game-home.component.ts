@@ -5,6 +5,7 @@ import { GameEngineService } from '../../services/game-engine.service';
 import { TokenTestControllerComponent } from '../token-test-controller/token-test-controller.component';
 import { DiceRollComponent } from "../dice-roll/dice-roll.component";
 import { DiceXComponent } from "../dice-x/dice-x.component";
+import { PlayerIndex } from '../../models/player.model';
 
 @Component({
   selector: 'app-game-home',
@@ -15,12 +16,10 @@ import { DiceXComponent } from "../dice-x/dice-x.component";
 export class GameHomeComponent {
   public gameEngineService = inject(GameEngineService);
 
+  //color should not come from array of board cell and home tokens should be calculated from playerIndex
   public color_ = input.required<string>({ alias: 'color' });
 
-  // public tokens_: Signal<Token[]> = computed(() => {
-  //   return this.gameEngineService.tokens?.filter(token => (token?.pathPosition_ === -1 && token?.color === this.color_()) ?? [])
-  // });
-
+  //TODO color should not come from array of board cell and home tokens should be calculated from playerIndex
   public homeColorTokens_: Signal<Token[]> = computed(() => {
     return this.gameEngineService.tokens?.filter(token => (token?.color === this.color_())) ?? []
   });

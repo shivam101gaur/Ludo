@@ -7,7 +7,7 @@
     \>
     <option [value]="0"
             selected>Select a token to test</option>
-    @for(token of gameEngineService.tokens.filter(t => t.color === color_());track token;) {
+    @for(token of engine.tokens.filter(t => t.color === color_());track token;) {
     <option [value]="token.id">{{ token.id }}</option>
     }
   </select>

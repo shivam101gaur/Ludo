@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { LayoutComponent } from '../layout/layout.component';
+import { LayoutComponent } from '../components/layout/layout.component';
 
 @Component({
   selector: 'app-game',
@@ -7,4 +7,4 @@ import { LayoutComponent } from '../layout/layout.component';
   templateUrl: './game.html',
   styleUrl: './game.scss',
 })
-export class GameComponent {  }
+export class GameComponent { }

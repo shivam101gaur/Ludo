@@ -17,7 +17,8 @@
 
       <!-- Later, you can load your standalone Home Component inside these -->
       @if (cell.type === 'base') {
-      <app-game-home [color]="cell.color || 'grey'" />
+      <app-game-home class="base-{{ cell.color }}"
+                     [color]="cell.color || 'grey'" />
       }
 
       @if(cell.type === 'goal-center') {
@@ -70,8 +71,6 @@
         <div class="goal-door yellow">
         </div> -->
       </div>
-      <!-- <app-dice-roll></app-dice-roll> -->
-
       }
     </div>
     }
@@ -80,21 +79,15 @@
   <!-- LAYER 2: The High-Performance Tokens -->
   <!-- This layer sits invisibly on top; tokens move within it via GPU -->
   <div class="token-layer">
-    @for (token of tokenOnPath_(); track token.id) {
-    <!-- <div class="token {{ token.color }}"
-             [style.--x]="token.cssX"
-             [style.--y]="token.cssY">
-        </div> -->
-
+    @for (token of gameEngineService.tokens; track token.id) {
     <app-token [token]="token"></app-token>
     }
-
   </div>
 
   @if(gameEngineService.showDiceLayer_()) {
-    <div class="dice-layer">
-      <app-dice-roll></app-dice-roll>
-      <!-- <app-dice-x></app-dice-x> -->
-    </div>
+  <div class="dice-layer">
+    <app-dice-roll></app-dice-roll>
+    <!-- <app-dice-x></app-dice-x> -->
+  </div>
   }
 </div>

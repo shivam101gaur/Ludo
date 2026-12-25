@@ -1,5 +1,5 @@
 import { PlayerIndex } from '../models/player.model';
-import { PathPosition, Token } from '../models/token.model';
+import { PathPosition } from '../models/token.model';
 
 export const isTokenSafe = (pathPosition: PathPosition): boolean => {
   return typeof pathPosition === 'number' && pathPosition === -1 || (pathPosition % 13 === 0) || (pathPosition % 13 === 8);
@@ -58,30 +58,57 @@ const HOME_STRETCH_GENERATORS = [
  * BASE ANCHORS
  * The exact [Column, Row] coordinate for the top-most token slot (A) in each yard.
  */
-const BASE_ANCHORS: [number, number][] = [
-  [1, 1],   // Player 0 (Top-Left)
-  [10, 1],  // Player 1 (Top-Right)
-  [10, 10], // Player 2 (Bottom-Right)
-  [1, 10]   // Player 3 (Bottom-Left)
-];
+// Maps PlayerIndex to an array of 4 absolute {x, y} grid coordinates
+// Maps PlayerIndex (0-3) to a Dictionary of Token IDs (1-4)
+const BASE_ANCHORS: Record<number, Record<number, { x: number, y: number }>> = {
 
+  // 0: RED (Top-Left quadrant)
+  0: {
+    0: { x: 3, y: 3 }, // Top-Left pocket
+    1: { x: 4, y: 3  }, // Top-Right pocket
+    2: { x: 3, y: 4 }, // Bottom-Left pocket
+    3: { x: 4, y: 4 }  // Bottom-Right pocket
+  },
+
+  // 1: GREEN (Top-Right quadrant)
+  1: {
+    0: { x: 12, y: 3 },
+    1: { x: 13, y: 3 },
+    2: { x: 12, y: 4 },
+    3: { x: 13, y: 4 }
+  },
+
+  // 2: YELLOW (Bottom-Right quadrant)
+  2: {
+    0: { x: 12, y: 11 },
+    1: { x: 14, y: 11 },
+    2: { x: 11, y: 14 },
+    3: { x: 14, y: 14 }
+  },
+
+  // 3: BLUE (Bottom-Left quadrant)
+  3: {
+    0: { x: 2, y: 11 },
+    1: { x: 5, y: 11 },
+    2: { x: 2, y: 14 },
+    3: { x: 5, y: 14 }
+  }
+};
 
 // --- MAIN UTILITY FUNCTION ---
 
 /**
  * Returns strictly typed { x, y } coordinates based on token state.
  */
-export function getTokenGridCoordinates(pathPosition: PathPosition, playerIndex: PlayerIndex): { x: number; y: number } {
+export function getTokenGridCoordinates(pathPosition: PathPosition, playerIndex: PlayerIndex, tokenHouseIndex: number): { x: number; y: number } {
 
   // 1. IS IN BASE (pathPosition === -1)
   if (pathPosition === -1) {
-    const [anchorX, anchorY] = BASE_ANCHORS[playerIndex];
+    // Looks up the specific player, then the specific token ID
+    const coords = BASE_ANCHORS[playerIndex][tokenHouseIndex];
 
-    // Stacks the tokens vertically downwards (A, B, C, D)
-    return {
-      x: anchorX,
-      y: anchorY
-    };
+    // Safety fallback just in case an invalid tokenIndex is passed
+    return coords ? coords : { x: 1, y: 1 };
   }
 
   // 2. IS IN GOAL (Game won for this token)

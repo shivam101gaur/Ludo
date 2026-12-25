@@ -10,7 +10,12 @@ import { DiceXComponent } from "../dice-x/dice-x.component";
 
 @Component({
   selector: 'app-layout',
-  imports: [GameHomeComponent, TokenComponent, FormsModule, DiceRollComponent, DiceXComponent],
+  imports: [GameHomeComponent,
+    TokenComponent,
+    FormsModule,
+    DiceRollComponent,
+    DiceXComponent
+  ],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss',
 })
