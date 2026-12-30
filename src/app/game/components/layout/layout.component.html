@@ -87,7 +87,12 @@
   @if(gameEngineService.isDiceRollPending_()) {
   <div class="dice-layer">
     <app-dice-roll></app-dice-roll>
-    <!-- <app-dice-x></app-dice-x> -->
+    <!-- TODO : use this app-dice-x on user's choice(gameEngineService.dicePrefernece).
+      <app-dice-roll></app-dice-roll> / <app-dice-x></app-dice-x>
+      -->
   </div>
   }
+</div>
+<div class="debugger">
+  <app-debug-panel></app-debug-panel>
 </div>

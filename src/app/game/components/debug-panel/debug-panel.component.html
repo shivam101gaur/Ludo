@@ -1,0 +1,184 @@
+<div
+  (click)="areAllSectionClosed = !areAllSectionClosed"
+  class="debug-panel"
+  [style.--font-size.px]="fontSize"
+>
+  <!-- <button class="toggle-btn" (click)="areAllSectionClosed=!areAllSectionClosed"> ⇅ Toggle All</button> -->
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>🎲 Dice State</summary>
+    <pre>{{ diceDebugState_() | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>🎮 Game State</summary>
+    <pre>{{ gameDebugState_().gameState | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>👤 Active Player</summary>
+    <pre>{{ gameEngine.activePlayer_() | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>👥 All Players</summary>
+    <pre>{{ gameEngine.players_() | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>🔴 Active Player Tokens</summary>
+    <pre>{{ gameDebugState_().activePlayerTokens | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>✅ Movable Tokens ({{ gameDebugState_().movableTokens.length }})</summary>
+    <pre>{{ gameDebugState_().movableTokens | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>🏠 Tokens in Base ({{ gameDebugState_().tokensInBase.length }})</summary>
+    <pre>{{ gameDebugState_().tokensInBase | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>🛣️ Tokens on Track ({{ gameDebugState_().tokensOnTrack.length }})</summary>
+    <pre>{{ gameDebugState_().tokensOnTrack | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>🏆 Tokens in Goal ({{ gameDebugState_().tokensInGoal.length }})</summary>
+    <pre>{{ gameDebugState_().tokensInGoal | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>🛡️ Safe Tokens ({{ gameDebugState_().safeTokens.length }})</summary>
+    <pre>{{ gameDebugState_().safeTokens | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>📍 Shared Positions ({{ sharedPositionsDebugState_().length }})</summary>
+    <pre>{{ sharedPositionsDebugState_() | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>📊 Token Statistics</summary>
+    <pre>{{ gameDebugState_().statistics | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>🔍 All Tokens</summary>
+    <pre>{{ tokensDebugState_() | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>📈 Player Statistics</summary>
+    <pre>{{ playerStatistics_() | json }}</pre>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>⚡ Extra Turns ({{ extraTurnDebug_().remaining }})</summary>
+
+    @let extraTurn = extraTurnDebug_();
+
+    <div class="extra-turn-debug">
+      <div class="extra-turn-info">
+        <span class="extra-turn-count" [class.active]="extraTurn.hasExtraTurn">
+          {{ extraTurn.remaining }}
+        </span>
+
+        <span class="extra-turn-label"> Bonus rolls remaining </span>
+      </div>
+
+      <div class="turn-indicators">
+        @for (active of extraTurn.indicators; track $index) {
+          <span class="indicator" [class.active]="active"> </span>
+        }
+      </div>
+
+      <div class="turn-status" [class.active]="extraTurn.hasExtraTurn">
+        @if (extraTurn.hasExtraTurn) {
+          Bonus turn available
+        } @else {
+          No pending bonus turns
+        }
+      </div>
+    </div>
+  </details>
+
+  <details [open]="areAllSectionClosed" (click)="$event.stopImmediatePropagation()">
+    <summary>📸 Turn Snapshot</summary>
+
+    @let snapshot = turnSnapshotDebug_();
+
+    <div class="snapshot-debug">
+      @if (snapshot.hasSnapshot) {
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Start</th>
+              <th>Now</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (token of snapshot.tokens; track token.id) {
+              <tr [class.changed]="token.hasChanged">
+                <td>
+                  <div class="token-name">
+                    <span class="token-dot" [style.background-color]="token.color"> </span>
+
+                    {{ token.id }}
+                  </div>
+                </td>
+
+                <td>
+                  {{ token.initial === -1 ? 'Base' : (token.initial ?? 'N/A') }}
+                </td>
+
+                <td>
+                  {{ token.current === -1 ? 'Base' : token.current }}
+                </td>
+
+                <td class="position-change">
+                  {{ token.change }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <div class="snapshot-footer">
+          {{ snapshot.changedTokens }} of {{ snapshot.totalTokens }} tokens changed
+        </div>
+      } @else {
+        <div class="empty-snapshot">No turn snapshot captured</div>
+      }
+    </div>
+  </details>
+  <div>
+    <button class="toggle-btn">
+      Toggle All
+    </button>
+    <label
+      (click)="$event.stopImmediatePropagation()"
+      title="Adjust font size (12–32px)"
+      style="
+        color: white;
+        mix-blend-mode: difference;
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        cursor: pointer;
+        font-size: 12px !important;
+      "
+    >
+      Aa
+
+      <input [(ngModel)]="fontSize" type="range" min="4" max="32" step="1" />
+      {{ fontSize }}px
+    </label>
+    <label for="cowbell">Cowbell</label>
+  </div>
+</div>

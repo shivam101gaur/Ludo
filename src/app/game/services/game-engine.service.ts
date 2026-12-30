@@ -14,7 +14,7 @@ export class GameEngineService {
   public activePlayerIndex_ = signal<PlayerIndex>(0);
   public activePlayerTokens_ = computed(() => this.playerTokensMap.get(this.activePlayerIndex_()) ?? []);
   public activePlayer_: Signal<Player> = computed(() => this.players_()[this.activePlayerIndex_()]);
-  private extraTurn: number = 0;
+  public extraTurn: number = 0;   // TODO make this private
 
   /**
    * This signal is used to determine whether the dice should be displayed on the board or not.
@@ -32,7 +32,8 @@ export class GameEngineService {
   /**
    * stores snapshot of active players tokens when turn starts
    */
-  private turnSnapshot = new Map<string, PathPosition>();
+  // TODO make this private
+  public turnSnapshot = new Map<string, PathPosition>();
 
   public sharedTokensPathMap_ = computed(() => {
     const map = new Map<number, Token[]>();
@@ -81,8 +82,12 @@ export class GameEngineService {
 
   public handleDiceRoll(rolledDiceValue: DiceValue): void {
 
+    //#region FIXME remove after handleDiceRoll is ready
+    this.handlePhase1DiceRoll(rolledDiceValue);
+    return;
+    //#endregion
 
-    this.dice.roll(rolledDiceValue);
+    this.dice.registerRoll(rolledDiceValue);
     // Scenario 1: The Penalty (3 Consecutive 6s)
     if (this.dice.consecutiveSixesCount_() === 3) {
       this.punishThreeSixes();
@@ -115,6 +120,16 @@ export class GameEngineService {
     if (movabaleTokens?.length > 1) {
 
     }
+  }
+
+  /**
+ * @description this is phase 1 temporary dice roll method,
+ * this ,method will not consider any game roll and just try to run a happy path when a user rolls a dice
+ * FIXME this method has to be removed when handleDiceRoll method handles all scenerios and game rules
+ * @param rolledDiceValue 
+ */
+  private handlePhase1DiceRoll(rolledDiceValue: DiceValue) {
+    this.dice.registerRoll(rolledDiceValue);
   }
 
   private rewardExtraTurn(): void {

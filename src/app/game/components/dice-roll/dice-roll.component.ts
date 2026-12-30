@@ -13,7 +13,9 @@ export class DiceRollComponent {
   public gameEngineService = inject(GameEngineService);
   public dice: Dice = this.gameEngineService.dice;
   public isRolling = false; // Prevents double-clicking during animation
-  public rollingDurationInMs = 1000; // Duration of the dice roll animation in milliseconds
+
+  /** NOTE - Duration of the dice roll animation in milliseconds, if you change this then change css as well */
+  public rollingDurationInMs = 1000;
 
   // Signal bound to the dice [style.transform]
   public diceTransform_ = signal<string>('rotateX(0deg) rotateY(0deg)');
@@ -32,8 +34,8 @@ export class DiceRollComponent {
     if (this.isRolling) return;
     this.isRolling = true;
     // 1. Generate standard Ludo dice result (1-6)
-    const rolledDiceValue: DiceValue = 6 as DiceValue;
-    // const rolledDiceValue: DiceValue = Math.floor(Math.random() * 6) + 1 as DiceValue;
+    // const rolledDiceValue: DiceValue = 6 as DiceValue;
+    const rolledDiceValue: DiceValue = Math.floor(Math.random() * 6) + 1 as DiceValue;
     // 2. Base rotations required to face the camera based on our CSS
     let targetRotX = 0;
     let targetRotY = 0;

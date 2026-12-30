@@ -1,17 +1,41 @@
-/* The Master Container */
-.ludo-wrapper {
-  position: relative;
+:host {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
 
-  /* Use 98vmin to leave a tiny, clean 1% gap around the edges of the screen */
-  width: 98vmin;
-  height: 98vmin;
+  .debugger {
+    display: flex;
+    background-color: rgb(0, 0, 0);
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 0 0 auto;
+    flex-basis: 50%;
+    padding: 5px;
+    border: solid black;
+    box-shadow: inset 5px 5px 20px rgba(15, 15, 15, 0.562);
+    max-height: 95%;
+  }
 
-  /* Keep this to ensure it never exceeds a tablet/desktop size */
-  max-width: 600px;
-  max-height: 600px;
+  /* The Master Container */
+  .ludo-wrapper {
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-basis: 50%;
+    position: relative;
 
-  background-color: #ffffff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    /* Use 98vmin to leave a tiny, clean 1% gap around the edges of the screen */
+    // width: 98vmin;
+    // height: 98vmin;
+
+    /* Keep this to ensure it never exceeds a tablet/desktop size */
+    // max-width: 600px;
+    // max-height: 600px;
+
+    background-color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
 }
 
 /* --- LAYER 1: THE STATIC GRID --- */
@@ -29,17 +53,25 @@
   /* Faint border to visualize the 225 cells during development */
   border: 1px solid rgba(0, 0, 0, 0.08);
   box-sizing: border-box;
-  &.red { background-color: #ffeaea; }
-  &.green { background-color: #eaffe4; }
-  &.blue { background-color: #eaf3ff; }
-  &.yellow { background-color: #fffae0; }
+  &.red {
+    background-color: #ffeaea;
+  }
+  &.green {
+    background-color: #eaffe4;
+  }
+  &.blue {
+    background-color: #eaf3ff;
+  }
+  &.yellow {
+    background-color: #fffae0;
+  }
 
   /* Example of how you will style specific cells later: */
   /*
   &.safe-zone { background-color: #e0e0e0; }
   &.red-path { background-color: #ffcccc; }
   */
-&.goal-center {
+  &.goal-center {
     position: relative;
     background-color: transparent; /* Dark center to distinguish it */
     border: 2px solid #222;
@@ -66,7 +98,6 @@
 
     //  clip-path: polygon(50% 50%, 100% 0, 100% 35%, 100% 70%, 100% 100%, 50% 50%, 0 100%, 0% 70%, 0% 35%, 0 0);
 
-
     //    transform-origin: top left;
 
     //    &.open {
@@ -82,10 +113,18 @@
     position: relative;
     border: 2px solid #333; /* Thicker border for the bases */
 
-    &.red { background-color: #ffeaea; }
-    &.green { background-color: #eaffe4; }
-    &.blue { background-color: #eaf3ff; }
-    &.yellow { background-color: #fffae0; }
+    &.red {
+      background-color: #ffeaea;
+    }
+    &.green {
+      background-color: #eaffe4;
+    }
+    &.blue {
+      background-color: #eaf3ff;
+    }
+    &.yellow {
+      background-color: #fffae0;
+    }
   }
 }
 /* --- LAYER 2: THE FLOATING TOKENS --- */
@@ -126,14 +165,26 @@
 }
 
 @keyframes popTeleport {
-  0% { transform: scale(1); opacity: 1; }
-  49% { transform: scale(0); opacity: 0; }
-  50% { transform: scale(0); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  49% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .dice-layer {
-    position: absolute;
+  position: absolute;
   top: 0;
   left: 0;
   width: 100%;
@@ -143,7 +194,6 @@
   display: flex;
   justify-content: center;
   align-items: center;
-
 
   /* Prevents this invisible layer from blocking clicks on the board below */
   // pointer-events: none;

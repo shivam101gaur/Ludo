@@ -7,6 +7,8 @@ import { PathPosition, Token } from '../../models/token.model';
 import { FormsModule } from "@angular/forms";
 import { DiceRollComponent } from '../dice-roll/dice-roll.component';
 import { DiceXComponent } from "../dice-x/dice-x.component";
+import { CommonModule } from '@angular/common';
+import { DebugPanelComponent } from '../debug-panel/debug-panel.component';
 
 @Component({
   selector: 'app-layout',
@@ -14,7 +16,9 @@ import { DiceXComponent } from "../dice-x/dice-x.component";
     TokenComponent,
     FormsModule,
     DiceRollComponent,
-    DiceXComponent
+    // DiceXComponent, 
+    DebugPanelComponent,
+    CommonModule
   ],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss',
