@@ -194,7 +194,10 @@
   display: flex;
   justify-content: center;
   align-items: center;
-
+  
   /* Prevents this invisible layer from blocking clicks on the board below */
   // pointer-events: none;
+  &.is-dice-inactive {
+    pointer-events: none !important;
+  }
 }

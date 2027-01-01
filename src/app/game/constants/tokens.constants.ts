@@ -39,7 +39,7 @@ export function initializeTokens(baseTokens: readonly BaseToken[], // Pass the s
   return baseTokens.map(baseToken => {
     const pathPosition_: WritableSignal<PathPosition> = signal(-1);
 
-    const token = {
+    const token: Token = {
       ...baseToken,
       pathPosition_,
 

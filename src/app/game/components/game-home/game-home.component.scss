@@ -6,11 +6,90 @@
   box-sizing: border-box;
 }
 
-/* Backgrounds based on input color */
-.base-container.red { background-color: #ff4d4d; }
-.base-container.green { background-color: #2eb82e; }
-.base-container.yellow { background-color: #ffcc00; }
-.base-container.blue { background-color: #3385ff; }
+.base-container {
+  position: relative;
+
+  &.red {
+    --house-color: #ff4d4d;
+  }
+  &.green {
+    --house-color: #2eb82e;
+  }
+  &.yellow {
+    --house-color: #ffcc00;
+  }
+  &.blue {
+    --house-color: #3385ff;
+  }
+
+  background-color: var(--house-color);
+
+  &.active {
+    z-index: 1;
+    // animation: house-glow 1.6s ease-in-out infinite;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 3px solid white;
+      border-radius: inherit;
+      pointer-events: none;
+      animation: house-ripple 3s ease-out infinite;
+    }
+
+    &::after {
+      animation-delay: 0.9s;
+      opacity: 0;
+    }
+  }
+}
+
+@keyframes house-glow {
+  0%,
+  100% {
+    filter: brightness(.8);
+    box-shadow:
+      0 0 8px var(--house-color),
+      inset 0 0 18px #ffffff40;
+  }
+
+  50% {
+    filter: brightness(1);
+    box-shadow:
+      0 0 24px 5px var(--house-color),
+      inset 0 0 25px #ffffff90;
+  }
+}
+
+@keyframes house-ripple {
+  0% {
+    opacity: 0;
+    transform: scale(0.78);
+  }
+
+  20% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .base-container.active {
+    animation: none;
+    box-shadow: inset 0 0 0 4px white;
+
+    &::before,
+    &::after {
+      animation: none;
+    }
+  }
+}
 
 /* The white box inside the base */
 .white-yard {
@@ -18,7 +97,7 @@
   width: 100%;
   height: 100%;
   border-radius: 8px;
-  
+
   /* A simple internal 2x2 grid for the 4 empty pockets */
   display: grid;
   grid-template-columns: 1fr 1fr;
