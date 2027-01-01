@@ -12,23 +12,29 @@ import { getNextPathPosition } from '../utils/token.util';
 export class GameEngineService {
   readonly players_ = signal<readonly Player[]>(DEFAULT_PLAYERS);
   public activePlayerIndex_ = signal<PlayerIndex>(0);
-  public activePlayerTokens_ = computed(() => this.playerTokensMap.get(this.activePlayerIndex_()) ?? []);
+  public activePlayerTokens_ = computed(
+    () => this.playerTokensMap.get(this.activePlayerIndex_()) ?? [],
+  );
   public activePlayer_: Signal<Player> = computed(() => this.players_()[this.activePlayerIndex_()]);
-  public extraTurn: number = 0;   // TODO make this private
+  public extraTurn: number = 0; // TODO make this private
 
   /**
    * This signal is used to determine whether the dice should be displayed on the board or not.
    * It returns true when the dice has not been rolled yet (rolledValue_ is null), indicating that the dice should be shown.
    * It returns false when the dice has been rolled (rolledValue_ is not null), indicating that the dice should be hidden.
    */
-  public isDiceRollPending_: Signal<boolean> = computed(() => (!this.dice.rolledValue_()));
+  public isDiceRollPending_: Signal<boolean> = computed(() => !this.dice.rolledValue_());
 
   public dice = DEFAULT_DICE_STATE;
 
   public readonly playerTokensMap = new Map<PlayerIndex, Token[]>();
 
-
-  public readonly tokens: readonly Token[] = initializeTokens(DEFAULT_TOKENS, this.dice, this.activePlayer_, this.playerTokensMap);
+  public readonly tokens: readonly Token[] = initializeTokens(
+    DEFAULT_TOKENS,
+    this.dice,
+    this.activePlayer_,
+    this.playerTokensMap,
+  );
   /**
    * stores snapshot of active players tokens when turn starts
    */
@@ -53,7 +59,6 @@ export class GameEngineService {
     inject(DestroyRef).onDestroy(() => {
       this.OnDestroy();
     });
-
   }
 
   public executeTokenMove(token: Token): void {
@@ -81,7 +86,6 @@ export class GameEngineService {
   }
 
   public handleDiceRoll(rolledDiceValue: DiceValue): void {
-
     //#region FIXME remove after handleDiceRoll is ready
     this.handlePhase1DiceRoll(rolledDiceValue);
     return;
@@ -89,47 +93,63 @@ export class GameEngineService {
 
     this.dice.registerRoll(rolledDiceValue);
     // Scenario 1: The Penalty (3 Consecutive 6s)
+
+    if (rolledDiceValue === 6) {
+      this.rewardExtraTurn();
+    }
+
+    const movabaleTokens = this.activePlayerTokens_().filter((ut) => ut.isMoveable_()) ?? [];
+
+
+    //Scenario 4: Multiple Valid Moves allowed and user choice is requried
+    if (movabaleTokens?.length > 1) {
+    }
+  }
+
+  /**
+   * @description this is phase 1 temporary dice roll method,
+   * this ,method will not consider any game roll and just try to run a happy path when a user rolls a dice
+   * FIXME this method has to be removed when handleDiceRoll method handles all scenerios and game rules
+   * @param rolledDiceValue
+   */
+  private handlePhase1DiceRoll(rolledDiceValue: DiceValue) {
+    this.dice.registerRoll(rolledDiceValue); //update dice state,
+
+    // #region Scenerio 0 - Consecutive Three SIXES , Punish Player for that
+    // TODO (01-January-2027): Handle this scenerio later, after all other scenerios are taken care of
+    // This scenerio involves undoing of last two moves
+    // For now just turn to next player after three sixes and do not reward extra turn
     if (this.dice.consecutiveSixesCount_() === 3) {
       this.punishThreeSixes();
       this.passTurnToNextPlayer();
       return;
     }
-    if (rolledDiceValue === 6) {
-      this.rewardExtraTurn();
-    }
+    // #endregion
 
-    const movabaleTokens = this.activePlayerTokens_().filter(ut => ut.isMoveable_()) ?? [];
-
-    // Scenario 2: all tokens locked (Zero Valid Moves)
+    //#region
+    // Scenario 1: all tokens locked (Zero Valid Moves)
+    // no moves are allowed, => switch turn to next player
+    const movabaleTokens = this.activePlayerTokens_().filter((ut) => ut.isMoveable_()) ?? [];
     if (movabaleTokens?.length === 0) {
-      this.passTurnToNextPlayer();
       this.passTurnToNextPlayer();
       this.dice.consumeCurrentRoll();
       return;
     }
-    // Scenario 3: Single token movement allowed and other three are locked
-    // (Exactly One Valid Move)
-    //Engine automatically move it for them to speed up gameplay.
+    //#endregion
+
+    // #region
+    // Scenario 2: 
+    // (Exactly One Valid Move is Allowed)
+    // Engine automatically move it for them to speed up gameplay.
     if (movabaleTokens?.length === 1) {
       const tokenToAutoMove = movabaleTokens[0];
-      this.moveToken(tokenToAutoMove, getNextPathPosition(tokenToAutoMove.pathPosition_(), this.dice.rolledValue_()))
+      this.moveToken(
+        tokenToAutoMove,
+        getNextPathPosition(tokenToAutoMove.pathPosition_(), this.dice.rolledValue_()),
+      );
+      return;
     }
-
-
-    //Scenario 4: Multiple Valid Moves allowed and user choice is requried
-    if (movabaleTokens?.length > 1) {
-
-    }
-  }
-
-  /**
- * @description this is phase 1 temporary dice roll method,
- * this ,method will not consider any game roll and just try to run a happy path when a user rolls a dice
- * FIXME this method has to be removed when handleDiceRoll method handles all scenerios and game rules
- * @param rolledDiceValue 
- */
-  private handlePhase1DiceRoll(rolledDiceValue: DiceValue) {
-    this.dice.registerRoll(rolledDiceValue);
+    // #endregion
   }
 
   private rewardExtraTurn(): void {
@@ -138,12 +158,12 @@ export class GameEngineService {
 
   private punishThreeSixes(): void {
     //TODO undo all movements of current user for past two sixes
-    this.activePlayerTokens_().forEach(token => {
+    this.activePlayerTokens_().forEach((token) => {
       const pathPostion = this.turnSnapshot.get(token.id);
       if (pathPostion) {
-        this.moveToken(token, pathPostion)
+        this.moveToken(token, pathPostion);
       }
-    })
+    });
     this.passTurnToNextPlayer();
   }
 
@@ -153,16 +173,14 @@ export class GameEngineService {
 
     // Only check captures on the main track (0-51) and skip safe zones
     if (targetIndex !== -1 && targetIndex <= 51 && !movedToken.isSafe_()) {
-
       // Find any opponent tokens on this exact tile
-      const capturedOpponents = this.tokens.filter(t =>
-        t.visualPathIndex_() === targetIndex &&
-        t.playerIndex !== movedToken.playerIndex
+      const capturedOpponents = this.tokens.filter(
+        (t) => t.visualPathIndex_() === targetIndex && t.playerIndex !== movedToken.playerIndex,
       );
 
       if (capturedOpponents.length > 0) {
         // Send opponents back to base by setting their signal directly
-        capturedOpponents.forEach(opponent => opponent.pathPosition_.set(-1));
+        capturedOpponents.forEach((opponent) => opponent.pathPosition_.set(-1));
 
         this.rewardExtraTurn();
       }
@@ -202,13 +220,12 @@ export class GameEngineService {
     const nextIndex = getNextPlayerIndex(currentIndex, this.players_().length);
     this.activePlayerIndex_.set(nextIndex);
     this.captureTurnSnapshots(this.activePlayerTokens_());
-
   }
 
   private captureTurnSnapshots(activePlayerTokens: Token[]): void {
     this.turnSnapshot.clear();
     for (const token of activePlayerTokens) {
-      this.turnSnapshot.set(token.id, token.pathPosition_())
+      this.turnSnapshot.set(token.id, token.pathPosition_());
     }
   }
 
