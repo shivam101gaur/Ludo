@@ -16,7 +16,6 @@ export class GameEngineService {
     () => this.playerTokensMap.get(this.activePlayerIndex_()) ?? [],
   );
   public activePlayer_: Signal<Player> = computed(() => this.players_()[this.activePlayerIndex_()]);
-  public extraTurn: number = 0; // TODO make this private
 
   /**
    * This signal is used to determine whether the dice should be displayed on the board or not.
@@ -27,6 +26,20 @@ export class GameEngineService {
 
   public dice = DEFAULT_DICE_STATE;
 
+  /**
+   * This Map Groups token references by their owning player.
+   *
+   * Populated during token initialization and remains
+   * unchanged throughout the game as token ownership
+   * is independent of token movement.
+   *
+   * A regular Map is sufficient because ownership is
+   * static, while individual tokens maintain their
+   * own reactive state.
+   *
+   * - Key: Player's index.
+   * - Value: All tokens belonging to that player.
+   */
   public readonly playerTokensMap = new Map<PlayerIndex, Token[]>();
 
   public readonly tokens: readonly Token[] = initializeTokens(
@@ -35,22 +48,49 @@ export class GameEngineService {
     this.activePlayer_,
     this.playerTokensMap,
   );
-  /**
-   * stores snapshot of active players tokens when turn starts
-   */
-  // TODO make this private
-  public turnSnapshot = new Map<string, PathPosition>();
 
+  /**
+   * Reactive lookup of tokens currently occupying each
+   * physical square on the shared track.
+   *
+   * where
+   * - Key   : Absolute shared track index (0–51).
+   * - Value : References to tokens occupying that square.
+   *
+   * - Map automatially gets updated whenever a token moves and token signal gets updated
+   *
+   * Tokens in their base, private home lane or goal are
+   * excluded because they cannot participate in shared
+   * track collisions.
+   *
+   * Derived from each token's visual path index to avoid
+   * manually synchronizing occupancy after token movements.
+   *
+   * Used for opponent capture detection and rendering
+   * multiple tokens occupying the same track square.
+   * At
+   * @example
+   * Map {
+   *   8  => [redToken2, yellowToken1],
+   *   14 => [redToken1, greenToken1],
+   *   21 => [greenToken2]
+   * }
+   */
   public sharedTokensPathMap_ = computed(() => {
     const map = new Map<number, Token[]>();
     for (const token of this.tokens) {
-      const index = token.visualPathIndex_();
-      if (index === -1) continue; // Ignore tokens sitting in home base
+      const visualPathIndex = token.visualPathIndex_();
 
-      const tokensAtThisTile = map.get(index) ?? [];
-      tokensAtThisTile.push(token);
-      map.set(index, tokensAtThisTile);
+      if (visualPathIndex === -1) continue; // It means pathPosition < 0 || pathPosition > 50, ignore token sitting in home or private goal lane
+
+      const positionOccupants = map.get(visualPathIndex); // tokens at the same visualPathIndex cell
+      if (positionOccupants) {
+        positionOccupants.push(token);
+      } else {
+        map.set(visualPathIndex, [token]);
+      }
     }
+    console.log({ map });
     return map;
   });
 
@@ -61,18 +101,18 @@ export class GameEngineService {
     });
   }
 
-  public executeTokenMove(token: Token): void {
+  public initiateTokenMove(token: Token): void {
     if (token?.isMoveable_()) {
       const rollValue = this.dice.rolledValue_();
       if (!rollValue) return;
 
       // ... execute the move and calculate next position
       const nextPos = getNextPathPosition(token.pathPosition_(), rollValue);
-      this.moveToken(token, nextPos);
+      this.moveTokenToPosition(token, nextPos);
     }
   }
 
-  public moveToken(token: Token, pathPostion: PathPosition): void {
+  public moveTokenToPosition(token: Token, pathPostion: PathPosition): void {
     // TODO implement transition/animation /delay moving of token
     if (pathPostion >= -1 && pathPostion <= 56) {
       // THE LOCK: Instantly consume the roll.
@@ -81,55 +121,30 @@ export class GameEngineService {
       // The second finger's tap is perfectly ignored.
       this.dice.consumeCurrentRoll();
       token.pathPosition_.set(pathPostion);
-      this.resolveBoard(token);
-    }
-  }
-
-  public handleDiceRoll(rolledDiceValue: DiceValue): void {
-    //#region FIXME remove after handleDiceRoll is ready
-    this.handlePhase1DiceRoll(rolledDiceValue);
-    return;
-    //#endregion
-
-    this.dice.registerRoll(rolledDiceValue);
-    // Scenario 1: The Penalty (3 Consecutive 6s)
-
-    if (rolledDiceValue === 6) {
-      this.rewardExtraTurn();
-    }
-
-    const movabaleTokens = this.activePlayerTokens_().filter((ut) => ut.isMoveable_()) ?? [];
-
-
-    //Scenario 4: Multiple Valid Moves allowed and user choice is requried
-    if (movabaleTokens?.length > 1) {
+      this.processTurnAfterMove(token);
     }
   }
 
   /**
-   * @description this is phase 1 temporary dice roll method,
-   * this ,method will not consider any game roll and just try to run a happy path when a user rolls a dice
-   * FIXME this method has to be removed when handleDiceRoll method handles all scenerios and game rules
-   * @param rolledDiceValue
+   * @description Once the Dice component rolls dice and sends rolledDiceValue
+   * @param rolledDiceValue latest rolled value
    */
-  private handlePhase1DiceRoll(rolledDiceValue: DiceValue) {
+  public handleDiceRoll(rolledDiceValue: DiceValue) {
     this.dice.registerRoll(rolledDiceValue); //update dice state,
+    const movabaleTokens = this.activePlayerTokens_().filter((ut) => ut.isMoveable_()) ?? []; // Active Player's Tokens which can be moved
 
-    // #region Scenerio 0 - Consecutive Three SIXES , Punish Player for that
-    // TODO (01-January-2027): Handle this scenerio later, after all other scenerios are taken care of
-    // This scenerio involves undoing of last two moves
-    // For now just turn to next player after three sixes and do not reward extra turn
+    // #region Scenerio 0 - Consecutive Three SIXES , Pass Turn without any allowed  usage
     if (this.dice.consecutiveSixesCount_() === 3) {
-      this.punishThreeSixes();
       this.passTurnToNextPlayer();
       return;
     }
     // #endregion
 
+    // #endregion
+
     //#region
     // Scenario 1: all tokens locked (Zero Valid Moves)
     // no moves are allowed, => switch turn to next player
-    const movabaleTokens = this.activePlayerTokens_().filter((ut) => ut.isMoveable_()) ?? [];
     if (movabaleTokens?.length === 0) {
       this.passTurnToNextPlayer();
       this.dice.consumeCurrentRoll();
@@ -138,12 +153,12 @@ export class GameEngineService {
     //#endregion
 
     // #region
-    // Scenario 2: 
+    // Scenario 2:
     // (Exactly One Valid Move is Allowed)
     // Engine automatically move it for them to speed up gameplay.
     if (movabaleTokens?.length === 1) {
       const tokenToAutoMove = movabaleTokens[0];
-      this.moveToken(
+      this.moveTokenToPosition(
         tokenToAutoMove,
         getNextPathPosition(tokenToAutoMove.pathPosition_(), this.dice.rolledValue_()),
       );
@@ -152,59 +167,70 @@ export class GameEngineService {
     // #endregion
   }
 
-  private rewardExtraTurn(): void {
-    this.extraTurn = this.extraTurn + 1;
-  }
+  /**
+   * Captures opponent tokens occupying the same shared
+   * track position as the moved token.
+   *
+   * Tokens on safe squares, in their base, private home
+   * lane or goal are excluded from capture.
+   *
+   * Captured tokens are returned to their respective bases.
+   *
+   * @returns True if at least one opponent was captured.
+   */
+  private attackOpponentTokens(movedToken: Token): boolean {
+    const visualPathIndex = movedToken.visualPathIndex_(); // Active Token's(Attacker's) VisualPathIndex on visual shared path
 
-  private punishThreeSixes(): void {
-    //TODO undo all movements of current user for past two sixes
-    this.activePlayerTokens_().forEach((token) => {
-      const pathPostion = this.turnSnapshot.get(token.id);
-      if (pathPostion) {
-        this.moveToken(token, pathPostion);
-      }
-    });
-    this.passTurnToNextPlayer();
-  }
-
-  private resolveBoard(movedToken: Token): void {
-    // 1. COLLISION CHECK: Did we land on an opponent?
-    const targetIndex = movedToken.visualPathIndex_();
-
-    // Only check captures on the main track (0-51) and skip safe zones
-    if (targetIndex !== -1 && targetIndex <= 51 && !movedToken.isSafe_()) {
-      // Find any opponent tokens on this exact tile
-      const capturedOpponents = this.tokens.filter(
-        (t) => t.visualPathIndex_() === targetIndex && t.playerIndex !== movedToken.playerIndex,
-      );
-
-      if (capturedOpponents.length > 0) {
-        // Send opponents back to base by setting their signal directly
-        capturedOpponents.forEach((opponent) => opponent.pathPosition_.set(-1));
-
-        this.rewardExtraTurn();
-      }
+    if (visualPathIndex === -1 || movedToken.isSafe_()) {
+      return false;
     }
 
-    // 2. GOAL CHECK: Did the token reach the center pocket?
-    if (movedToken.isInGoal_()) {
-      this.rewardExtraTurn();
+    const positionOccupants = this.sharedTokensPathMap_().get(visualPathIndex);
 
-      // Optional: Check win condition here
-      // const hasWon = this.activePlayerTokens_().every(t => t.isInGoal_());
-      // if (hasWon) this.handlePlayerWin();
+    if (!positionOccupants || positionOccupants.length === 1) {
+      // no occupants found other than itself in that position
+      return false;
     }
 
-    // 3. TURN RESOLUTION
-    // Your handleDiceRoll method increments extraTurn on a 6.
-    // Captures and goals also increment it.
-    if (this.extraTurn > 0) {
-      this.extraTurn--; // Consume the extra turn credit
+    const opponentTokens = positionOccupants.filter(
+      (token) => token.playerIndex !== movedToken.playerIndex, // TODO Additional logic to check if two tokens are from different teams
+    );
 
-      // DO NOT pass the turn. The dice is already unlocked and
-      // waiting for the same player to roll again.
-    } else {
-      // No extra turns earned. Turn is completely over.
+    if (opponentTokens.length > 1) {
+      // attacking token captured
+      movedToken.pathPosition_.set(-1);
+      return false;
+    }
+
+    // A lone opponent is captured.
+    opponentTokens[0].pathPosition_.set(-1);
+    return true;
+  }
+
+  /**
+   * Processes the game state after a token completes its movement.
+   *
+   * - Captures eligible opponent tokens.
+   * - Checks whether the moved token has reached its goal.
+   * - Checks whether the active player has won.
+   * - Determines whether the active player retains the turn.
+   *
+   * The player retains the turn when they roll a six,
+   * capture an opponent, or reach the goal.
+   *
+   * @param movedToken The token that completed its movement.
+   * @param lastRolledValue The original dice value before consumption.
+   */
+  private processTurnAfterMove(movedToken: Token): void {
+    const lastRolledValue = this.dice.lastRolledValue_();
+    const hasTokenReachedGoal = movedToken.pathPosition_() === 56;
+    // Check if this Token movement has resulted in opponent's token capture?
+    const hasTokenCapturedOpponent = this.attackOpponentTokens(movedToken); // attack and capture opponent if possible.
+
+    const shouldPlayerRetainTurn =
+      lastRolledValue === 6 || hasTokenCapturedOpponent || hasTokenReachedGoal;
+
+    if (!shouldPlayerRetainTurn) {
       this.passTurnToNextPlayer();
     }
   }
@@ -213,20 +239,9 @@ export class GameEngineService {
     // 1. Fire the event to reset the dice
     this.dice.resetTurn();
 
-    // FAILSAFE: Ensure the next player doesn't inherit stray extra turns
-    this.extraTurn = 0;
-
     const currentIndex = this.activePlayerIndex_();
     const nextIndex = getNextPlayerIndex(currentIndex, this.players_().length);
     this.activePlayerIndex_.set(nextIndex);
-    this.captureTurnSnapshots(this.activePlayerTokens_());
-  }
-
-  private captureTurnSnapshots(activePlayerTokens: Token[]): void {
-    this.turnSnapshot.clear();
-    for (const token of activePlayerTokens) {
-      this.turnSnapshot.set(token.id, token.pathPosition_());
-    }
   }
 
   private OnDestroy(): void {

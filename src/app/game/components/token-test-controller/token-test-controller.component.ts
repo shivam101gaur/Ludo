@@ -22,11 +22,11 @@ export class TokenTestControllerComponent {
   constructor() { }
 
   public updateTokenPathPosition(newPathPosition: PathPosition): void {
-    if(newPathPosition>=-1){
+    if (newPathPosition >= -1) {
 
       const selectedToken = this.selectedToken_()
       if (selectedToken) {
-        this.engine.moveToken(selectedToken, newPathPosition)
+        this.engine.moveTokenToPosition(selectedToken, newPathPosition)
       }
     }
   }

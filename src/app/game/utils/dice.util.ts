@@ -55,6 +55,14 @@ import { Dice, DiceValue } from '../models/dice.model';
  * @see {@link Dice}
  */
 export function createDice(): Dice {
+  /**
+   * The most recent dice roll of the current turn,
+   * regardless of whether it has been consumed.
+   *
+   * Returns 0 when no roll has been registered
+   * or the turn has been reset.
+   */
+  const lastRolledValue_ = computed<DiceValue>(() => rollHistory_().at(-1) ?? 0);
 
   /**
    * Stores the chronological history of dice results registered
@@ -119,11 +127,9 @@ export function createDice(): Dice {
    * - {@link isLastRollUsed_}
    */
   const rolledValue_ = computed(() => {
+    return isLastRollUsed_() ? 0 : lastRolledValue_();
     const history = rollHistory_();
-
-    return !isLastRollUsed_() && history.length > 0
-      ? history[history.length - 1]
-      : 0;
+    return !isLastRollUsed_() && history.length > 0 ? history[history.length - 1] : 0;
   });
 
   /**
@@ -197,7 +203,7 @@ export function createDice(): Dice {
    * @see {@link consumeCurrentRoll}
    */
   const registerRoll = (rollValue: DiceValue) => {
-    rollHistory_.update(h => [...h, rollValue]);
+    rollHistory_.update((h) => [...h, rollValue]);
     isLastRollUsed_.set(false);
   };
 
@@ -269,9 +275,10 @@ export function createDice(): Dice {
   return {
     rolledValue_,
     diceRollHistory_: rollHistory_.asReadonly(),
+    lastRolledValue_,
     consecutiveSixesCount_,
     registerRoll,
     resetTurn,
-    consumeCurrentRoll
+    consumeCurrentRoll,
   };
 }

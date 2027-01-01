@@ -3,15 +3,27 @@ import { Player, PlayerIndex } from '../models/player.model';
 import { PathPosition, PlayerColor, Token } from '../models/token.model';
 
 /**
- * @description Calculates the visual path index for a token.
- * all tokens share a shared visual path.
- * this index is used to determine the token's position on the shared path.
- * @param pathPosition
- * @param playerIndex
- * @returns
+ * Converts a token's player-relative journey progress
+ * into an absolute index on the shared circular track.
+ *
+ * Players start 13 squares apart. Applying the player's
+ * starting offset allows tokens belonging to different
+ * players to be compared using a common coordinate system.
+ *
+ * Modulo 52 wraps the calculated index around the track.
+ *
+ * Private home lanes and goal positions are excluded to
+ * prevent false collisions with tokens on the shared track.
+ *
+ * @param pathPosition Token's current journey progress (on it's own path).
+ * @param playerIndex Index of the player owning the token.
+ * @returns Visual Path Index, between 0 and 51 (index on User visible Board , on Shared Track),
+ * or -1 when the token is outside the shared track.
  */
 export function getTokenVisualPathIndex(pathPosition: PathPosition, playerIndex: PlayerIndex): number {
-  if (pathPosition === -1) return -1;
+  if (pathPosition < 0 || pathPosition > 50) { // ignore token posiitons inside home or in private goal lane
+    return -1;
+  }
   // Wrap around the 52-space board based on starting offset
   return (pathPosition + (playerIndex * 13)) % 52;
 }

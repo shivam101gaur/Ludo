@@ -84,6 +84,15 @@ export interface Dice {
    */
   readonly consecutiveSixesCount_: Signal<number>;
 
+  /**
+   * The most recent dice roll of the current turn,
+   * regardless of whether it has been consumed.
+   *
+   * Returns 0 when no roll has been registered
+   * or the turn has been reset.
+   */
+  readonly lastRolledValue_: Signal<DiceValue>;
+
   // Actions
 
   /**

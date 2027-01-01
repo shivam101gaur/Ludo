@@ -1,5 +1,5 @@
 <!-- src/app/game/components/token/token.component.html -->
-<div (click)="engine.executeTokenMove(token_())"
+<div (click)="engine.initiateTokenMove(token_())"
      [class.non-touchable]="!token_().isMoveable_()"
      [class.pulse-glow]="token_().isMoveable_()"
      class="token-circle"
