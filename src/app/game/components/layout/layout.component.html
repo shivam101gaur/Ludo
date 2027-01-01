@@ -1,5 +1,4 @@
 <div class="ludo-wrapper">
-
   <!-- LAYER 1: The 15x15 Static Board -->
   <!-- This renders once and establishes the physical grid geometry -->
   <div class="board-layer">
@@ -93,6 +92,10 @@
       -->
   </div>
 </div>
-<div class="debugger">
-  <app-debug-panel></app-debug-panel>
-</div>
+<button (click)="showDebugger=!showDebugger">Toggle Debugger</button>
+
+@if(showDebugger){
+  <div class="debugger">
+    <app-debug-panel></app-debug-panel>
+  </div>
+}

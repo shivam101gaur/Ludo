@@ -24,6 +24,7 @@ import { DebugPanelComponent } from '../debug-panel/debug-panel.component';
   styleUrl: './layout.component.scss',
 })
 export class LayoutComponent {
+  public showDebugger=false;
   public gameEngineService = inject(GameEngineService);
   public boardCells: BoardCell[] = this.generateBoard();
   public tokenOnPath_: Signal<Token[]> = computed(() => {
